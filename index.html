@@ -9,10 +9,10 @@
 <meta name="apple-mobile-web-app-title" content="Evolve">
 <title>Evolve</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23000'/><circle cx='50' cy='50' r='22' fill='none' stroke='%23F2F0EB' stroke-width='6'/></svg>">
-<script>window.EVOLVE_BUILD="202611231603";</script>
-<script src="config.js?v=202611231603"></script>
-<script src="quotes.js?v=202611231603"></script>
-<script src="videos.js?v=202611231603"></script>
+<script>window.EVOLVE_BUILD="202612051917";</script>
+<script src="config.js?v=202612051917"></script>
+<script src="quotes.js?v=202612051917"></script>
+<script src="videos.js?v=202612051917"></script>
 
 <style>
   :root{
@@ -312,6 +312,7 @@ const HABITS=[
   {label:"Time with God",          cat:"Faith", parts:["god"]},
   {label:"Work out",               cat:"Body",  parts:["gym"]},
   {label:"Business",               cat:"Work",  parts:["biz"]},
+  {label:"School",                 cat:"Work",  parts:["school"], since:"2026-12-05"},
   {label:"Read",                   cat:"Mind",  parts:["read"]},
   {label:"Socials under 2h",       cat:"Mind",  parts:["social"]},
   {label:"?",                      cat:"Faith", parts:["q"]}
@@ -325,6 +326,7 @@ const rowVal=(c,h)=>h.hours?Math.min(sleepHrs(c)/h.hours,1)
   :h.parts.filter(p=>c[p]).length/h.parts.length;
 
 const CATS=["Faith","Body","Work","Mind"];
+const habitsOn=k=>HABITS.filter(h=>!h.since||k>=h.since);
 const SCREENS=[["home","Home"],["today","Today"],["month","Month"],["todo","To Do"]];
 
 const QUOTES=(window.EVOLVE_QUOTES&&window.EVOLVE_QUOTES.length)
@@ -591,7 +593,8 @@ function paintToday(){
   document.getElementById("t-back").classList.toggle("on",!isToday);
   const c=checks(VKEY),wrap=document.getElementById("t-rows");
   wrap.innerHTML="";
-  for(const h of HABITS){
+  const HS=habitsOn(VKEY);
+  for(const h of HS){
     if(h.hours){wrap.appendChild(sleepRow(c,h));continue;}
     const hit=h.parts.filter(p=>c[p]).length,full=hit===h.parts.length;
     const row=document.createElement("div");
@@ -614,11 +617,11 @@ function paintToday(){
     wrap.appendChild(row);
   }
   let done=0;
-  for(const h of HABITS)done+=rowVal(c,h);
-  document.getElementById("t-count").textContent=fmt(done)+" of "+HABITS.length;
-  document.getElementById("t-pct").textContent=Math.round(done/HABITS.length*100)+"%";
+  for(const h of HS)done+=rowVal(c,h);
+  document.getElementById("t-count").textContent=fmt(done)+" of "+HS.length;
+  document.getElementById("t-pct").textContent=Math.round(done/HS.length*100)+"%";
   const sw=document.getElementById("t-segs");sw.innerHTML="";
-  HABITS.forEach((h,i)=>{
+  HS.forEach((h,i)=>{
     const f=Math.max(0,Math.min(1,done-i));
     const s=document.createElement("span");
     s.className="seg"+(f>0?" on":"");
@@ -670,18 +673,19 @@ function monthDays(y,m){
 }
 
 function stats(y,m){
-  const all=monthDays(y,m),total=all.length*HABITS.length;
-  let done=0,perfect=0,elapsed=0;
+  const all=monthDays(y,m);
+  let done=0,perfect=0,elapsed=0,total=0;
   const cat={};CATS.forEach(c=>cat[c]=[0,0]);
   for(const k of all){
     if(k<=TKEY)elapsed++;
-    const c=checks(k);let hit=0;
-    for(const h of HABITS){
+    const c=checks(k),HS=habitsOn(k);let hit=0;
+    total+=HS.length;
+    for(const h of HS){
       const v=rowVal(c,h);
       cat[h.cat][1]+=1;cat[h.cat][0]+=v;
       done+=v;hit+=v;
     }
-    if(hit===HABITS.length)perfect++;
+    if(hit===HS.length)perfect++;
   }
   return{done,total,days:all.length,elapsed,perfect,
     pct:total?Math.round(done/total*100):0,
